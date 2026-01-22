@@ -1,0 +1,175 @@
+import random
+import os
+import time
+
+# Define the card deck (suit and rank)
+suits_symbols = {
+    'Hearts': '♥',
+    'Diamonds': '♦',
+    'Clubs': '♣',
+    'Spades': '♠'
+}
+
+ranks_values = {
+    2:'2', 3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'10',
+    11:'J', 12:'Q', 13:'K', 14:'A'
+}
+
+suits = ['Hearts', 'Diamonds', 'Clubs', 'Spades']
+ranks = list(ranks_values.keys())  # 11 = Jack, 12 = Queen, 13 = King, 14 = Ace
+
+# Function to deal cards to the player and computer
+def deal_cards(deck, num_cards=3):
+    hand = []
+    for _ in range(num_cards):
+        if deck:
+            hand.append(deck.pop(0))  # Draw from the top of the deck
+    return hand
+
+# Function to display cards as ASCII art
+def display_ascii_hand(hand):
+    lines = ["", "", "", "", "", ""]
+    
+    for rank, suit in hand:
+        rank_str = ranks_values[rank]
+        suit_str = suits_symbols[suit]
+        
+        # Constructing the lines for the card
+        lines[0] += " ___  "            # Top border of the card
+        lines[1] += f"|{rank_str:<2} | "  # Left-aligned rank
+        lines[2] += f"| {suit_str} | "   # Suit in the middle
+        lines[3] += f"| {rank_str:>2}| "  # Right-aligned rank for the bottom border
+        lines[4] += f" ‾‾‾  "            # Bottom border of the card
+
+    return "\n".join(lines)
+
+# Compare cards (by rank)
+def compare_cards(player_total, computer_card):
+    if player_total > computer_card[0]:
+        return "win"  # Player wins this round
+    elif player_total == computer_card[0]:
+        return "tie"  # It's a tie
+    else:
+        return "lose"  # Player loses this round
+
+# Clear the screen based on the operating system
+def clear_screen():
+    # For Windows
+    if os.name == 'nt':
+        os.system('cls')
+    # For Mac and Linux
+    else:
+        os.system('clear')
+
+# Main game logic
+def play_game():
+    # Greeting the player
+    clear_screen()
+    print('''
+==============================
+ Welcome to Shuffle Card Game!
+            ⋆★⋆ 
+Created by: Yangmee Vang, 2024
+==============================
+ ___   ___   ___   ___   ___
+|4  | |Q  | |K  | |2  | |6  |
+| ♥ | | ♦ | | ♦ | | ♥ | | ♠ |
+|  4| |  Q| |  K| |  2| |  6|
+ ‾‾‾   ‾‾‾   ‾‾‾   ‾‾‾   ‾‾‾
+==============================
+Rules:
+- You will be dealt 3 cards and will face off against the computer.
+- The computer will play a card, and you need to play a higher card to win.
+- You can play up to 2 cards together if needed.
+- Try to play through the entire deck and win all rounds!
+===============================
+''')
+
+    # Prompt to start the game
+    input("Press Enter to start Round 1!")
+
+    # Generate a deck of cards
+    deck = [(rank, suit) for rank in ranks for suit in suits]
+
+    # Shuffle the deck
+    random.shuffle(deck)
+
+    player_hand = deal_cards(deck)  # Player starts with 3 cards
+    discard_pile = []
+    round_number = 1  # Initialize round counter
+
+    while deck or player_hand:
+        # Clear the screen before each round
+        clear_screen()
+
+        # Print the current round number
+        print(f"Round {round_number}")
+        round_number += 1  # Increment round counter
+
+        # Computer plays a card
+        computer_card = deck.pop(0)
+        print(f"Computer plays:")
+        print(display_ascii_hand([computer_card]))
+        
+        # Show player's hand
+        print(f"Your hand:")
+        print(display_ascii_hand(player_hand))
+
+        print(f"Cards left in deck: {len(deck)}")
+        print(f"Cards in discard pile: {len(discard_pile)}\n")
+        
+        # Ask the player to select cards (1 or 2) to play
+        selected_cards = input(f"Select the card(s) to play by index ('1' or '1 2') (1-{len(player_hand)}): ").split()
+        selected_cards = [int(i) - 1 for i in selected_cards]  # Convert to zero-indexed positions
+        
+        # Get the selected player cards
+        player_cards = [player_hand[i] for i in selected_cards]
+        
+        # Remove the played cards from the player's hand
+        for i in sorted(selected_cards, reverse=True):
+            player_hand.pop(i)
+
+        # Calculate the total rank of the player's chosen cards
+        player_total = sum([card[0] for card in player_cards])
+        discard_pile.extend(player_cards)
+        discard_pile.append(computer_card)
+
+        # Compare cards
+        result = compare_cards(player_total, computer_card)
+
+        if result == "win":
+            print(f"\nYou beat the computer's card!")
+            # {display_ascii_hand(player_cards)} {display_ascii_hand([computer_card])}
+            time.sleep(1)  # Wait for 3 seconds before clearing the screen
+            clear_screen()
+        elif result == "tie":
+            print(f"\nIt's a tie! You both played an equal card!")
+            time.sleep(1)  # Wait for 3 seconds before clearing the screen
+            clear_screen()
+        else:
+            print(f"\nYou lost against the computer's card!")
+            print("\n\nGame over!")
+            time.sleep(1)  # Wait for 1 seconds before clearing the screen
+            return ask_replay()  # Ask if they want to replay
+
+        # Player draws new cards to maintain 3 cards in hand
+        while len(player_hand) < 3 and deck:
+            player_hand.append(deck.pop(0))
+        
+        # Win condition: If the deck is empty and the player still won all rounds
+        if not deck and result == "win":
+            print("Congratulations, you played through the entire deck and won!")
+            time.sleep(1)
+            return ask_replay()  # Ask if they want to replay
+
+# Function to ask if the player wants to play again
+def ask_replay():
+    replay = input("\nDo you want to play again? (y/n): ").lower()
+    if replay == 'y' or replay == 'yes':
+        play_game()  # Restart the game
+    else:
+        print("\nThanks for playing! Goodbye!")
+        time.sleep(3)
+
+# Start the game
+play_game()
